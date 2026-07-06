@@ -1,0 +1,57 @@
+routers:
+  r1:
+    asn: 65001
+    router_id: 1.1.1.1
+    role: router
+  r2:
+    asn: 65002
+    router_id: 2.2.2.2
+    role: router
+  r3:
+    asn: 65003
+    router_id: 3.3.3.3
+    role: router
+  r4:
+    asn: 65004
+    router_id: 4.4.4.4
+    role: router
+
+links:
+  - id: r1-r2
+    source: r1
+    target: r2
+    source_interface: eth1
+    target_interface: eth1
+    source_ip: 10.0.12.1/24
+    target_ip: 10.0.12.2/24
+    metric: 10
+
+  - id: r2-r4
+    source: r2
+    target: r4
+    source_interface: eth2
+    target_interface: eth1
+    source_ip: 10.0.24.2/24
+    target_ip: 10.0.24.4/24
+    metric: 10
+
+  - id: r1-r3
+    source: r1
+    target: r3
+    source_interface: eth2
+    target_interface: eth1
+    source_ip: 10.0.13.1/24
+    target_ip: 10.0.13.3/24
+    metric: 10
+
+  - id: r3-r4
+    source: r3
+    target: r4
+    source_interface: eth2
+    target_interface: eth2
+    source_ip: 10.0.34.3/24
+    target_ip: 10.0.34.4/24
+    metric: 10
+
+prefix_origins:
+  10.4.0.0/24: r4

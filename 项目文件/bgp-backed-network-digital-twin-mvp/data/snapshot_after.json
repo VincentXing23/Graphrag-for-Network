@@ -1,0 +1,284 @@
+{
+  "schema_version": "v2",
+  "snapshot_id": "after",
+  "source": "sample",
+  "ts": "2026-06-19T00:05:00Z",
+  "collection_started_at": "2026-06-19T00:05:00Z",
+  "collection_finished_at": "2026-06-19T00:05:00Z",
+  "devices": [
+    {
+      "id": "r1",
+      "hostname": "r1",
+      "asn": 65001,
+      "router_id": "1.1.1.1",
+      "role": "router"
+    },
+    {
+      "id": "r2",
+      "hostname": "r2",
+      "asn": 65002,
+      "router_id": "2.2.2.2",
+      "role": "router"
+    },
+    {
+      "id": "r3",
+      "hostname": "r3",
+      "asn": 65003,
+      "router_id": "3.3.3.3",
+      "role": "router"
+    },
+    {
+      "id": "r4",
+      "hostname": "r4",
+      "asn": 65004,
+      "router_id": "4.4.4.4",
+      "role": "router"
+    }
+  ],
+  "links": [
+    {
+      "id": "r1-r2",
+      "a": "r1",
+      "z": "r2",
+      "a_interface": "eth1",
+      "z_interface": "eth1",
+      "status": "up",
+      "source": "sample",
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r2-r4",
+      "a": "r2",
+      "z": "r4",
+      "a_interface": "eth2",
+      "z_interface": "eth1",
+      "status": "down",
+      "source": "sample",
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r1-r3",
+      "a": "r1",
+      "z": "r3",
+      "a_interface": "eth2",
+      "z_interface": "eth1",
+      "status": "up",
+      "source": "sample",
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r3-r4",
+      "a": "r3",
+      "z": "r4",
+      "a_interface": "eth2",
+      "z_interface": "eth2",
+      "status": "up",
+      "source": "sample",
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    }
+  ],
+  "bgp_sessions": [
+    {
+      "id": "r1-r3",
+      "router": "r1",
+      "local_device": "r1",
+      "remote_device": "r3",
+      "local_as": 65001,
+      "remote_as": 65003,
+      "state": "Established",
+      "uptime": "00:12:34",
+      "pfx_rcd": 1,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r1-r2",
+      "router": "r1",
+      "local_device": "r1",
+      "remote_device": "r2",
+      "local_as": 65001,
+      "remote_as": 65002,
+      "state": "Established",
+      "uptime": "00:12:34",
+      "pfx_rcd": 1,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r1-r2",
+      "router": "r2",
+      "local_device": "r2",
+      "remote_device": "r1",
+      "local_as": 65002,
+      "remote_as": 65001,
+      "state": "Established",
+      "uptime": "00:12:34",
+      "pfx_rcd": 0,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r2-r4",
+      "router": "r2",
+      "local_device": "r2",
+      "remote_device": "r4",
+      "local_as": 65002,
+      "remote_as": 65004,
+      "state": "Idle",
+      "uptime": "00:12:34",
+      "pfx_rcd": 0,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r3-r4",
+      "router": "r3",
+      "local_device": "r3",
+      "remote_device": "r4",
+      "local_as": 65003,
+      "remote_as": 65004,
+      "state": "Established",
+      "uptime": "00:12:34",
+      "pfx_rcd": 1,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r1-r3",
+      "router": "r3",
+      "local_device": "r3",
+      "remote_device": "r1",
+      "local_as": 65003,
+      "remote_as": 65001,
+      "state": "Established",
+      "uptime": "00:12:34",
+      "pfx_rcd": 0,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r3-r4",
+      "router": "r4",
+      "local_device": "r4",
+      "remote_device": "r3",
+      "local_as": 65004,
+      "remote_as": 65003,
+      "state": "Established",
+      "uptime": "00:12:34",
+      "pfx_rcd": 1,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    },
+    {
+      "id": "r2-r4",
+      "router": "r4",
+      "local_device": "r4",
+      "remote_device": "r2",
+      "local_as": 65004,
+      "remote_as": 65002,
+      "state": "Idle",
+      "uptime": "00:12:34",
+      "pfx_rcd": 0,
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh"
+    }
+  ],
+  "routes": [
+    {
+      "device": "r1",
+      "prefix": "10.4.0.0/24",
+      "best": true,
+      "next_hop_device": "r3",
+      "as_path": [
+        65003,
+        65004
+      ],
+      "path_devices": [
+        "r1",
+        "r3",
+        "r4"
+      ],
+      "valid": true,
+      "metric": 100,
+      "local_pref": 100,
+      "med": 100,
+      "communities": [
+        "65001:100"
+      ],
+      "candidate_rank": 1,
+      "bestpath_reason": [
+        "only_path"
+      ],
+      "observed_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "freshness": "fresh",
+      "origin_device": "r4"
+    }
+  ],
+  "events": [
+    {
+      "type": "link_down",
+      "target": "r2-r4",
+      "before": "up",
+      "after": "down"
+    }
+  ],
+  "collection_status": [
+    {
+      "device": "r1",
+      "success": true,
+      "error": null,
+      "attempted_at": "2026-06-19T00:05:00Z",
+      "last_successful_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "reused_data": false,
+      "reused_sections": []
+    },
+    {
+      "device": "r2",
+      "success": true,
+      "error": null,
+      "attempted_at": "2026-06-19T00:05:00Z",
+      "last_successful_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "reused_data": false,
+      "reused_sections": []
+    },
+    {
+      "device": "r3",
+      "success": true,
+      "error": null,
+      "attempted_at": "2026-06-19T00:05:00Z",
+      "last_successful_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "reused_data": false,
+      "reused_sections": []
+    },
+    {
+      "device": "r4",
+      "success": true,
+      "error": null,
+      "attempted_at": "2026-06-19T00:05:00Z",
+      "last_successful_at": "2026-06-19T00:05:00Z",
+      "stale_at": null,
+      "reused_data": false,
+      "reused_sections": []
+    }
+  ]
+}

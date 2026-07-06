@@ -1,0 +1,37 @@
+{
+  "routes": {
+    "10.4.0.0/24": [
+      {
+        "path_devices": ["r1", "r2", "r4"],
+        "nexthop": "r2",
+        "bestpath": true,
+        "metric": 50,
+        "localPref": 200,
+        "community": ["65001:200", "no-export"],
+        "origin": "igp",
+        "aspath": {
+          "string": "65002 65004",
+          "segments": [65002, 65004]
+        },
+        "valid": true,
+        "prefix": "10.4.0.0/24"
+      },
+      {
+        "path_devices": ["r1", "r3", "r4"],
+        "nexthop": "r3",
+        "bestpath": false,
+        "metric": 100,
+        "localPref": 100,
+        "community": ["65001:100"],
+        "origin": "igp",
+        "aspath": {
+          "string": "65003 65004",
+          "segments": [65003, 65004]
+        },
+        "valid": true,
+        "prefix": "10.4.0.0/24"
+      }
+    ]
+  },
+  "router": "r1"
+}

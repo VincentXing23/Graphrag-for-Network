@@ -1,0 +1,22 @@
+{
+    "localAS":  65002,
+    "router":  "r2",
+    "ipv4Unicast":  {
+                        "peers":  {
+                                      "10.0.12.1":  {
+                                                        "remoteDevice":  "r1",
+                                                        "pfxRcd":  0,
+                                                        "remoteAs":  65001,
+                                                        "uptime":  "00:12:34",
+                                                        "state":  "Established"
+                                                    },
+                                      "10.0.24.4":  {
+                                                        "remoteDevice":  "r4",
+                                                        "pfxRcd":  1,
+                                                        "remoteAs":  65004,
+                                                        "uptime":  "00:12:34",
+                                                        "state":  "Established"
+                                                    }
+                                  }
+                    }
+}

@@ -1,0 +1,9 @@
+.pytest_cache
+__pycache__
+*.pyc
+.venv
+.git
+.env
+data/indexed
+data/**/*.live.json
+*.zip

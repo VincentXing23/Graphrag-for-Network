@@ -1,0 +1,22 @@
+{
+  "routes": {
+    "10.4.0.0/24": [
+      {
+        "path_devices": ["r1", "r3", "r4"],
+        "nexthop": "r3",
+        "bestpath": true,
+        "metric": 100,
+        "localPref": 100,
+        "community": ["65001:100"],
+        "origin": "igp",
+        "aspath": {
+          "string": "65003 65004",
+          "segments": [65003, 65004]
+        },
+        "valid": true,
+        "prefix": "10.4.0.0/24"
+      }
+    ]
+  },
+  "router": "r1"
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build Network GraphRAG Demo"
+  short_description: "Strict rollout for a Network GraphRAG demo"
+  default_prompt: "Use $build-network-graphrag-demo to turn the local research into a scoped, testable Network GraphRAG demo with phased gates and evidence-backed checks."

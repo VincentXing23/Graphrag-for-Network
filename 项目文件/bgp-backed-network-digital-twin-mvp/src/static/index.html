@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BGP Digital Twin Workbench</title>
+  <script src="https://unpkg.com/cytoscape@3.29.2/dist/cytoscape.min.js"></script>
+  <style>
+    :root {
+      --bg: #edf1ee;
+      --panel: #fbfcfa;
+      --panel-strong: #ffffff;
+      --ink: #17201c;
+      --muted: #60706a;
+      --line: #cfd8d2;
+      --green: #0f766e;
+      --green-soft: #d9efea;
+      --blue: #2563eb;
+      --amber: #b45309;
+      --amber-soft: #f8ead3;
+      --red: #be123c;
+      --red-soft: #f9dbe3;
+      --unknown: #6b7280;
+      --shadow: 0 18px 45px rgba(30, 41, 36, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        linear-gradient(rgba(17, 24, 39, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(17, 24, 39, 0.035) 1px, transparent 1px),
+        linear-gradient(135deg, #edf1ee 0%, #f6f4ee 48%, #e7eef2 100%);
+      background-size: 28px 28px, 28px 28px, auto;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(251, 252, 250, 0.88);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .scenario-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .scenario-tabs button,
+    .ghost-button {
+      min-height: 36px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-strong);
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .scenario-tabs button.active {
+      background: #143d38;
+      border-color: #143d38;
+      color: #fff;
+    }
+
+    .service-state {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--unknown);
+      display: inline-block;
+    }
+
+    .dot.ok { background: var(--green); }
+    .dot.warn { background: var(--amber); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(280px, 330px) minmax(420px, 1fr) minmax(320px, 380px);
+      gap: 12px;
+      padding: 12px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: rgba(251, 252, 250, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .side {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .section {
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child {
+      border-bottom: 0;
+    }
+
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-strong);
+      color: var(--ink);
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 118px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px var(--green-soft);
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .primary-button {
+      min-height: 40px;
+      border-radius: 8px;
+      background: #143d38;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .secondary-button {
+      min-height: 40px;
+      border-radius: 8px;
+      background: var(--green-soft);
+      color: #0b5d55;
+      font-weight: 800;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-grid button {
+      min-height: 36px;
+      border-radius: 8px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .snapshot-pair {
+      display: grid;
+      gap: 8px;
+    }
+
+    .snapshot-chip {
+      display: grid;
+      gap: 4px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-strong);
+    }
+
+    .snapshot-chip strong {
+      font-size: 13px;
+    }
+
+    .snapshot-chip span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .map-panel {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: calc(100vh - 92px);
+      overflow: hidden;
+    }
+
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .map-title {
+      min-width: 0;
+    }
+
+    .map-title strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .map-title span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #graph {
+      width: 100%;
+      height: 100%;
+      min-height: 520px;
+      background:
+        linear-gradient(rgba(15, 118, 110, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 118, 110, 0.06) 1px, transparent 1px),
+        #fbfcfa;
+      background-size: 34px 34px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .line-key {
+      width: 22px;
+      height: 3px;
+      display: inline-block;
+      background: var(--green);
+    }
+
+    .line-key.down { background: var(--amber); }
+    .line-key.path { background: var(--red); }
+    .line-key.unknown { background: var(--unknown); }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--panel-strong);
+    }
+
+    .metric b {
+      display: block;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-list,
+    .fact-list,
+    .impact-list,
+    .evidence-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .fact-card,
+    .impact-card,
+    .evidence-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--panel-strong);
+    }
+
+    .fact-card strong,
+    .impact-card strong,
+    .evidence-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: minmax(88px, auto) 1fr;
+      gap: 4px 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kv b {
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--green-soft);
+      color: #0b5d55;
+    }
+
+    .badge.stale {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .badge.unknown,
+    .badge.down {
+      background: #e5e7eb;
+      color: var(--unknown);
+    }
+
+    .badge.error {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .answer-box {
+      white-space: pre-wrap;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 11px;
+      color: #27352f;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .busy {
+      opacity: 0.68;
+      pointer-events: none;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: minmax(260px, 320px) 1fr;
+      }
+      .insights {
+        grid-column: 1 / span 2;
+      }
+      .map-panel {
+        min-height: 620px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .scenario-tabs {
+        justify-content: flex-start;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .insights {
+        grid-column: auto;
+      }
+      .map-panel {
+        min-height: 560px;
+      }
+      #graph {
+        min-height: 440px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>BGP Digital Twin Workbench</h1>
+        <p>snapshot v2 / GraphRAG / sample, live, scale</p>
+      </div>
+      <nav class="scenario-tabs" id="scenarioTabs" aria-label="Scenario"></nav>
+      <div class="service-state" id="serviceState"><span class="dot"></span><span>checking services</span></div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel side">
+        <section class="section">
+          <h2>Scenario</h2>
+          <div class="snapshot-pair" id="snapshotPair"></div>
+        </section>
+
+        <section class="section">
+          <h2>Path Query</h2>
+          <div class="field">
+            <label for="srcDevice">Source device</label>
+            <input id="srcDevice" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="prefix">Prefix</label>
+            <input id="prefix" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="beforeSnapshot">Before snapshot</label>
+            <input id="beforeSnapshot" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="afterSnapshot">After snapshot</label>
+            <input id="afterSnapshot" autocomplete="off">
+          </div>
+          <div class="button-row">
+            <button id="pathButton" class="secondary-button">Show path</button>
+            <button id="impactButton" class="secondary-button">Impact</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>GraphRAG</h2>
+          <div class="field">
+            <label for="question">Question</label>
+            <textarea id="question"></textarea>
+          </div>
+          <button id="askButton" class="primary-button">Ask GraphRAG</button>
+          <div class="preset-grid" id="presetGrid"></div>
+        </section>
+      </aside>
+
+      <section class="panel map-panel">
+        <div class="map-toolbar">
+          <div class="map-title">
+            <strong id="mapHeading">Topology</strong>
+            <span id="mapSubheading">waiting for scenario</span>
+          </div>
+          <button id="fitButton" class="ghost-button">Fit</button>
+        </div>
+        <div id="graph"></div>
+        <div class="legend">
+          <span><i class="line-key"></i>up/fresh</span>
+          <span><i class="line-key down"></i>down/stale</span>
+          <span><i class="line-key unknown"></i>unknown</span>
+          <span><i class="line-key path"></i>selected path</span>
+        </div>
+      </section>
+
+      <aside class="panel side insights">
+        <section class="section">
+          <h2>Snapshot Health</h2>
+          <div class="metric-grid" id="metricGrid"></div>
+          <div class="status-list" id="statusList"></div>
+        </section>
+
+        <section class="section">
+          <h2>Best Path</h2>
+          <div class="fact-list" id="pathFacts"><div class="empty">No path loaded.</div></div>
+        </section>
+
+        <section class="section">
+          <h2>Impact</h2>
+          <div class="impact-list" id="impactList"><div class="empty">No impact diff loaded.</div></div>
+        </section>
+
+        <section class="section">
+          <h2>Answer</h2>
+          <div id="answer" class="answer-box empty">No GraphRAG answer yet.</div>
+        </section>
+
+        <section class="section">
+          <h2>Evidence</h2>
+          <div class="evidence-list" id="evidenceList"><div class="empty">Evidence will appear after a query.</div></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      sample: {
+        label: "Sample",
+        description: "stored FRR JSON",
+        before: "sample:before",
+        after: "sample:after",
+        src: "r1",
+        prefix: "10.4.0.0/24",
+        questions: [
+          "显示 r1 到 10.4.0.0/24 当前走哪条路径，为什么？",
+          "如果 r2-r4 断开，哪些前缀受到影响？",
+          "这次路径变化依赖了哪些 BGP 事实？",
+          "LOCAL_PREF 在这个实验里起了什么作用？"
+        ]
+      },
+      live: {
+        label: "Live",
+        description: "FRR/containerlab snapshots",
+        before: "live:before",
+        after: "live:after",
+        src: "r1",
+        prefix: "10.4.0.0/24",
+        questions: [
+          "用 live 快照解释 r1 到 10.4.0.0/24 的当前路径和数据新鲜度。",
+          "live 采集里哪些设备复用了旧数据？",
+          "after 快照里是否存在 stale 或 unknown 链路？",
+          "本次 live diff 里哪些 BGP 事实支持路径变化？"
+        ]
+      },
+      scale: {
+        label: "Scale",
+        description: "100-device synthetic graph",
+        before: "scale.synthetic:before",
+        after: "scale.synthetic:after",
+        src: "region1-edge01",
+        prefix: "10.4.15.0/24",
+        questions: [
+          "解释 region1-edge01 到 10.4.15.0/24 在 scale after 中的路径。",
+          "scale 场景里这次故障影响了多少条路由？",
+          "按设备和前缀列出最重要的路径变化。",
+          "这个 scale demo 如何证明图推理可以扩展到企业网络？"
+        ]
+      }
+    };
+
+    const els = {
+      scenarioTabs: document.getElementById("scenarioTabs"),
+      serviceState: document.getElementById("serviceState"),
+      snapshotPair: document.getElementById("snapshotPair"),
+      srcDevice: document.getElementById("srcDevice"),
+      prefix: document.getElementById("prefix"),
+      beforeSnapshot: document.getElementById("beforeSnapshot"),
+      afterSnapshot: document.getElementById("afterSnapshot"),
+      question: document.getElementById("question"),
+      presetGrid: document.getElementById("presetGrid"),
+      pathButton: document.getElementById("pathButton"),
+      impactButton: document.getElementById("impactButton"),
+      askButton: document.getElementById("askButton"),
+      fitButton: document.getElementById("fitButton"),
+      mapHeading: document.getElementById("mapHeading"),
+      mapSubheading: document.getElementById("mapSubheading"),
+      metricGrid: document.getElementById("metricGrid"),
+      statusList: document.getElementById("statusList"),
+      pathFacts: document.getElementById("pathFacts"),
+      impactList: document.getElementById("impactList"),
+      answer: document.getElementById("answer"),
+      evidenceList: document.getElementById("evidenceList")
+    };
+
+    const state = {
+      scenarioKey: "sample",
+      snapshots: {},
+      busy: false
+    };
+
+    const cy = cytoscape({
+      container: document.getElementById("graph"),
+      elements: [],
+      style: [
+        {
+          selector: "node",
+          style: {
+            "background-color": "#143d38",
+            "border-color": "#fbfcfa",
+            "border-width": 2,
+            "label": "data(label)",
+            "color": "#17201c",
+            "font-size": "10px",
+            "text-background-color": "#fbfcfa",
+            "text-background-opacity": 0.92,
+            "text-background-padding": "4px",
+            "text-margin-y": -18,
+            "width": 28,
+            "height": 28
+          }
+        },
+        { selector: "node[role = 'core']", style: { "background-color": "#2563eb", "shape": "diamond" } },
+        { selector: "node[role = 'aggregation']", style: { "background-color": "#0f766e", "shape": "round-rectangle" } },
+        { selector: "node[role = 'edge']", style: { "background-color": "#475569", "shape": "ellipse" } },
+        {
+          selector: "edge",
+          style: {
+            "line-color": "#93a39b",
+            "width": 2,
+            "curve-style": "bezier",
+            "target-arrow-shape": "none"
+          }
+        },
+        { selector: "edge[status = 'down']", style: { "line-color": "#b45309", "line-style": "dashed", "width": 3 } },
+        { selector: "edge[status = 'unknown']", style: { "line-color": "#6b7280", "line-style": "dotted", "width": 3 } },
+        { selector: "edge[freshness = 'stale']", style: { "line-color": "#b45309", "line-style": "dashed" } },
+        { selector: "edge[freshness = 'unknown']", style: { "line-color": "#6b7280", "line-style": "dotted" } },
+        {
+          selector: ".highlighted",
+          style: {
+            "line-color": "#be123c",
+            "background-color": "#be123c",
+            "width": 5,
+            "z-index": 9
+          }
+        }
+      ],
+      layout: { name: "grid", animate: false, padding: 26 }
+    });
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function setBusy(isBusy) {
+      state.busy = isBusy;
+      document.body.classList.toggle("busy", isBusy);
+    }
+
+    async function getJson(url, options) {
+      const response = await fetch(url, options);
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload.detail || response.statusText || "request failed");
+      }
+      return payload;
+    }
+
+    function scenario() {
+      return SCENARIOS[state.scenarioKey];
+    }
+
+    function activeIds() {
+      return {
+        before: els.beforeSnapshot.value.trim(),
+        after: els.afterSnapshot.value.trim(),
+        src: els.srcDevice.value.trim(),
+        prefix: els.prefix.value.trim()
+      };
+    }
+
+    function renderScenarioTabs() {
+      els.scenarioTabs.innerHTML = "";
+      Object.entries(SCENARIOS).forEach(([key, item]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = item.label;
+        button.className = key === state.scenarioKey ? "active" : "";
+        button.addEventListener("click", () => selectScenario(key));
+        els.scenarioTabs.appendChild(button);
+      });
+    }
+
+    function selectScenario(key) {
+      state.scenarioKey = key;
+      const item = scenario();
+      els.beforeSnapshot.value = item.before;
+      els.afterSnapshot.value = item.after;
+      els.srcDevice.value = item.src;
+      els.prefix.value = item.prefix;
+      els.question.value = item.questions[0];
+      renderScenarioTabs();
+      renderPresets();
+      renderSnapshotPair();
+      loadScenario();
+    }
+
+    function renderPresets() {
+      els.presetGrid.innerHTML = "";
+      scenario().questions.forEach((question) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = question.length > 18 ? `${question.slice(0, 18)}...` : question;
+        button.title = question;
+        button.addEventListener("click", () => {
+          els.question.value = question;
+        });
+        els.presetGrid.appendChild(button);
+      });
+    }
+
+    function renderSnapshotPair() {
+      const ids = activeIds();
+      els.snapshotPair.innerHTML = ["before", "after"].map((slot) => {
+        const snapshot = state.snapshots[ids[slot]];
+        const title = slot === "before" ? "Before" : "After";
+        const detail = snapshot
+          ? `${snapshot.source} / ${snapshot.device_count} devices / ${snapshot.route_count} routes`
+          : "not registered yet";
+        return `
+          <div class="snapshot-chip">
+            <strong>${title}: ${escapeHtml(ids[slot] || "unset")}</strong>
+            <span>${escapeHtml(detail)}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderHealth(health) {
+      const ok = health.status === "ok";
+      const services = [`neo4j:${health.neo4j ? "on" : "fallback"}`, `qdrant:${health.qdrant ? "on" : "local"}`, `llm:${health.llm ? "on" : "off"}`];
+      els.serviceState.innerHTML = `<span class="dot ${ok ? "ok" : "warn"}"></span><span>${services.join(" / ")}</span>`;
+    }
+
+    async function loadSnapshots() {
+      try {
+        const payload = await getJson("/snapshots");
+        state.snapshots = Object.fromEntries((payload.snapshots || []).map((snapshot) => [snapshot.snapshot_id, snapshot]));
+        renderSnapshotPair();
+        renderSnapshotHealth();
+      } catch (error) {
+        els.statusList.innerHTML = `<div class="fact-card"><strong>Snapshot registry</strong><div class="empty">${escapeHtml(error.message)}</div></div>`;
+      }
+    }
+
+    function freshnessBadges(group) {
+      const counts = group || {};
+      return `
+        <span class="badge">fresh ${counts.fresh || 0}</span>
+        <span class="badge stale">stale ${counts.stale || 0}</span>
+        <span class="badge unknown">unknown ${counts.unknown || 0}</span>
+      `;
+    }
+
+    function renderSnapshotHealth(summary) {
+      const ids = activeIds();
+      const snapshot = summary || state.snapshots[ids.after];
+      if (!snapshot) {
+        els.metricGrid.innerHTML = "";
+        els.statusList.innerHTML = `<div class="empty">Snapshot ${escapeHtml(ids.after)} is not registered.</div>`;
+        return;
+      }
+      els.metricGrid.innerHTML = `
+        <div class="metric"><b>${snapshot.device_count}</b><span>devices</span></div>
+        <div class="metric"><b>${snapshot.link_count}</b><span>links</span></div>
+        <div class="metric"><b>${snapshot.route_count}</b><span>routes</span></div>
+        <div class="metric"><b>${snapshot.candidate_route_count}</b><span>candidates</span></div>
+      `;
+      const collection = snapshot.collection || {};
+      els.statusList.innerHTML = `
+        <div class="fact-card">
+          <strong>${escapeHtml(snapshot.snapshot_id)} / ${escapeHtml(snapshot.scenario)}</strong>
+          <div class="kv">
+            <span>schema</span><b>${escapeHtml(snapshot.schema_version)}</b>
+            <span>timestamp</span><b>${escapeHtml(snapshot.ts)}</b>
+            <span>collection</span><b>${collection.success_count || 0} ok / ${collection.failed_count || 0} failed / ${collection.reused_count || 0} reused</b>
+          </div>
+        </div>
+        <div class="fact-card">
+          <strong>Route freshness</strong>
+          <div class="badge-row">${freshnessBadges(snapshot.freshness?.routes)}</div>
+        </div>
+        <div class="fact-card">
+          <strong>Link freshness</strong>
+          <div class="badge-row">${freshnessBadges(snapshot.freshness?.links)}</div>
+        </div>
+      `;
+    }
+
+    function renderTopology(topology, heading) {
+      if (!topology) return;
+      const elements = [
+        ...(topology.nodes || []),
+        ...(topology.edges || []).map((edge) => ({
+          ...edge,
+          classes: edge.data.highlighted ? "highlighted" : ""
+        }))
+      ];
+      cy.elements().remove();
+      cy.add(elements);
+      const layoutName = (topology.nodes || []).length > 40 ? "grid" : "cose";
+      cy.layout({ name: layoutName, animate: false, padding: 32, fit: true }).run();
+      cy.fit(undefined, 28);
+      els.mapHeading.textContent = heading || "Topology";
+      els.mapSubheading.textContent = `${topology.nodes?.length || 0} nodes / ${topology.edges?.length || 0} links`;
+    }
+
+    function renderPath(result) {
+      const path = result.path || [];
+      const reasons = (result.bestpath_reason || []).join(", ") || "unknown";
+      const communities = (result.communities || []).join(", ") || "none";
+      const freshnessClass = result.freshness === "stale" ? "stale" : result.freshness === "unknown" ? "unknown" : "";
+      els.pathFacts.innerHTML = `
+        <div class="fact-card">
+          <strong>${escapeHtml(result.src_device)} -> ${escapeHtml(result.prefix)}</strong>
+          <div class="badge-row">
+            <span class="badge ${freshnessClass}">${escapeHtml(result.freshness || "unknown")}</span>
+            <span class="badge ${result.reachable ? "" : "error"}">${result.reachable ? "reachable" : "unreachable"}</span>
+          </div>
+          <div class="kv">
+            <span>path</span><b>${escapeHtml(path.join(" -> ") || "none")}</b>
+            <span>next hop</span><b>${escapeHtml(result.next_hop || "none")}</b>
+            <span>LOCAL_PREF</span><b>${escapeHtml(result.local_pref ?? "n/a")}</b>
+            <span>MED</span><b>${escapeHtml(result.med ?? "n/a")}</b>
+            <span>AS_PATH</span><b>${escapeHtml((result.as_path || []).join(" ") || "none")}</b>
+            <span>communities</span><b>${escapeHtml(communities)}</b>
+            <span>reason</span><b>${escapeHtml(reasons)}</b>
+            <span>observed</span><b>${escapeHtml(result.observed_at || "unknown")}</b>
+            <span>stale at</span><b>${escapeHtml(result.stale_at || "none")}</b>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderImpact(result) {
+      const routeChanges = result.route_changes || [];
+      const linkChanges = result.link_changes || [];
+      const routeItems = routeChanges.slice(0, 8).map((change) => `
+        <div class="impact-card">
+          <strong>${escapeHtml(change.device)} / ${escapeHtml(change.prefix)}</strong>
+          <div class="kv">
+            <span>before</span><b>${escapeHtml((change.before_path || []).join(" -> ") || "none")}</b>
+            <span>after</span><b>${escapeHtml((change.after_path || []).join(" -> ") || "none")}</b>
+            <span>freshness</span><b>${escapeHtml(change.before_freshness || "unknown")} -> ${escapeHtml(change.after_freshness || "unknown")}</b>
+          </div>
+        </div>
+      `);
+      const linkItems = linkChanges.slice(0, 4).map((change) => `
+        <div class="impact-card">
+          <strong>${escapeHtml(change.link || change.id || "link")}</strong>
+          <div class="kv"><span>status</span><b>${escapeHtml(change.before)} -> ${escapeHtml(change.after)}</b></div>
+        </div>
+      `);
+      els.impactList.innerHTML = `
+        <div class="fact-card">
+          <strong>Diff summary</strong>
+          <div class="badge-row">
+            <span class="badge">${routeChanges.length} route changes</span>
+            <span class="badge ${linkChanges.length ? "stale" : ""}">${linkChanges.length} link changes</span>
+          </div>
+        </div>
+        ${[...linkItems, ...routeItems].join("") || '<div class="empty">No changes found.</div>'}
+      `;
+    }
+
+    function renderEvidence(result) {
+      const sections = [
+        ["Graph facts", result.graph_facts || []],
+        ["Route chunks", result.doc_chunks || []],
+        ["Event chunks", result.event_chunks || []]
+      ];
+      els.evidenceList.innerHTML = sections.map(([title, items]) => `
+        <div class="evidence-card">
+          <strong>${title}</strong>
+          ${(items || []).slice(0, 3).map((item) => `<pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre>`).join("") || '<div class="empty">No evidence.</div>'}
+        </div>
+      `).join("");
+    }
+
+    async function showPath() {
+      const ids = activeIds();
+      if (!ids.after || !ids.src || !ids.prefix) return;
+      setBusy(true);
+      try {
+        const result = await getJson(`/graph/path?snapshot_id=${encodeURIComponent(ids.after)}&src_device=${encodeURIComponent(ids.src)}&prefix=${encodeURIComponent(ids.prefix)}`);
+        renderPath(result);
+        renderTopology(result.topology, "Selected Path");
+      } catch (error) {
+        els.pathFacts.innerHTML = `<div class="fact-card"><strong>Path error</strong><div class="empty">${escapeHtml(error.message)}</div></div>`;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function showImpact() {
+      const ids = activeIds();
+      if (!ids.before || !ids.after) return;
+      setBusy(true);
+      try {
+        const result = await getJson(`/graph/impact?before_snapshot_id=${encodeURIComponent(ids.before)}&after_snapshot_id=${encodeURIComponent(ids.after)}`);
+        renderImpact(result);
+        renderTopology(result.topology, "Failure Impact");
+      } catch (error) {
+        els.impactList.innerHTML = `<div class="fact-card"><strong>Impact error</strong><div class="empty">${escapeHtml(error.message)}</div></div>`;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function askQuestion() {
+      const ids = activeIds();
+      setBusy(true);
+      try {
+        const result = await getJson("/rag/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: els.question.value,
+            before_snapshot_id: ids.before,
+            after_snapshot_id: ids.after
+          })
+        });
+        els.answer.className = "answer-box";
+        els.answer.textContent = result.answer || JSON.stringify(result, null, 2);
+        renderEvidence(result);
+        const fact = (result.graph_facts || []).find((item) => item.data?.topology);
+        if (fact?.data?.topology) {
+          renderTopology(fact.data.topology, fact.type || "GraphRAG Evidence");
+        }
+      } catch (error) {
+        els.answer.className = "answer-box empty";
+        els.answer.textContent = error.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function loadScenario() {
+      renderSnapshotPair();
+      try {
+        const summary = await getJson(`/graph/summary?snapshot_id=${encodeURIComponent(activeIds().after)}`);
+        state.snapshots[summary.snapshot_id] = summary;
+        renderSnapshotHealth(summary);
+      } catch {
+        renderSnapshotHealth();
+      }
+      await showPath();
+      await showImpact();
+    }
+
+    cy.on("tap", "node, edge", (event) => {
+      const data = event.target.data();
+      els.mapSubheading.textContent = Object.entries(data)
+        .filter(([, value]) => value !== undefined && value !== null && value !== "")
+        .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(",") : value}`)
+        .join(" / ");
+    });
+
+    els.pathButton.addEventListener("click", showPath);
+    els.impactButton.addEventListener("click", showImpact);
+    els.askButton.addEventListener("click", askQuestion);
+    els.fitButton.addEventListener("click", () => cy.fit(undefined, 28));
+    [els.beforeSnapshot, els.afterSnapshot].forEach((input) => {
+      input.addEventListener("change", () => {
+        renderSnapshotPair();
+        loadScenario();
+      });
+    });
+
+    renderScenarioTabs();
+    renderPresets();
+    selectScenario("sample");
+
+    getJson("/health").then(renderHealth).catch((error) => {
+      els.serviceState.innerHTML = `<span class="dot warn"></span><span>${escapeHtml(error.message)}</span>`;
+    });
+    loadSnapshots().then(() => renderSnapshotPair());
+  </script>
+</body>
+</html>
